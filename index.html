@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ContratDoc — Gerador de Contratos</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#1a1a2e;min-height:100vh}
+  h1{font-size:22px;font-weight:800;color:#1a1a2e}
+  h2{font-size:15px;font-weight:700;color:#2563eb;margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid #e0e7ff}
+
+  .header{background:#1a1a2e;color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+  .header span{font-size:13px;color:#94a3b8}
+
+  .container{max-width:860px;margin:24px auto;padding:0 16px}
+
+  .card{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .form-group{margin-bottom:14px}
+  label{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.03em}
+  label .req{color:#ef4444;margin-left:2px}
+  input,select,textarea{width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;transition:border 0.15s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#2563eb}
+  input.upper{text-transform:uppercase}
+  textarea{resize:vertical;min-height:60px}
+  .prefix-input{display:flex}
+  .prefix-input span{padding:9px 10px;background:#f1f5f9;border:1.5px solid #e2e8f0;border-right:none;border-radius:8px 0 0 8px;font-size:13px;font-weight:600;color:#64748b;white-space:nowrap}
+  .prefix-input input{border-radius:0 8px 8px 0}
+
+  .doc-row{display:flex;gap:0}
+  .doc-tipo{padding:9px 10px;background:#f1f5f9;border:1.5px solid #e2e8f0;border-right:none;border-radius:8px 0 0 8px;font-size:13px;cursor:pointer}
+  .doc-tipo select{border:none;background:transparent;font-size:13px;cursor:pointer;outline:none;padding:0}
+  .doc-input input{border-radius:0 8px 8px 0}
+
+  .btn{padding:10px 22px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:all 0.15s}
+  .btn-primary{background:#2563eb;color:#fff}
+  .btn-primary:hover{background:#1d4ed8}
+  .btn-secondary{background:#f1f5f9;color:#475569;border:1.5px solid #e2e8f0}
+  .btn-secondary:hover{background:#e2e8f0}
+  .btn-danger{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}
+
+  .btn-gerar{width:100%;padding:14px;font-size:16px;border-radius:10px;background:#2563eb;color:#fff;border:none;cursor:pointer;font-weight:700;margin-top:8px}
+  .btn-gerar:hover{background:#1d4ed8}
+
+  .erro-msg{background:#fee2e2;border:1px solid #fca5a5;color:#dc2626;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;white-space:pre-line}
+
+  /* Print overlay */
+  #print-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#1a1a2e;z-index:9999;flex-direction:column}
+  #print-overlay.ativo{display:flex}
+  .print-bar{background:#111827;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .print-bar span{color:#fff;font-weight:600;font-size:14px}
+  .print-bar .btns{display:flex;gap:8px}
+  .btn-imprimir{padding:8px 18px;background:#fff;color:#1a1a2e;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:13px}
+  .btn-fechar{padding:8px 14px;background:transparent;color:#94a3b8;border:1px solid #374151;border-radius:6px;cursor:pointer;font-size:13px}
+  #contrato-iframe{flex:1;border:none;width:100%}
+
+  @media(max-width:600px){
+    .form-row,.form-row-3{grid-template-columns:1fr}
+    .container{padding:0 8px}
+    .card{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📄 ContratDoc</h1>
+  <span>Gerador de Contratos — by Faware</span>
+</div>
+
+<div class="container">
+  <div id="erro-div" class="erro-msg" style="display:none"></div>
+
+  <!-- VENDEDOR -->
+  <div class="card">
+    <h2>Vendedor(a)</h2>
+    <div class="form-group">
+      <label>Nome completo <span class="req">*</span></label>
+      <input id="vendedor_nome" class="upper" placeholder="NOME COMPLETO DO VENDEDOR"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Estado civil <span class="req">*</span></label>
+        <input id="vendedor_estado_civil" class="upper" placeholder="EX: CASADO(A)"/>
+      </div>
+      <div class="form-group">
+        <label>Profissão <span class="req">*</span></label>
+        <input id="vendedor_profissao" class="upper" placeholder="EX: EMPRESÁRIO(A)"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>CPF / CNPJ <span class="req">*</span></label>
+      <div class="doc-row">
+        <div class="doc-tipo"><select id="vendedor_doc_tipo"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option></select></div>
+        <div class="doc-input" style="flex:1"><input id="vendedor_cpf" placeholder="000.000.000-00" oninput="mascaraDoc('vendedor_cpf','vendedor_doc_tipo')"/></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>RG <span class="req">*</span></label>
+        <input id="vendedor_rg" class="upper" placeholder="Nº DO RG"/>
+      </div>
+      <div class="form-group">
+        <label>Órgão Expedidor <span class="req">*</span></label>
+        <input id="vendedor_orgao" class="upper" placeholder="EX: SSP/BA"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>CEP <span class="req">*</span></label>
+        <input id="vendedor_cep" placeholder="00000-000" maxlength="9" oninput="buscarCEP('vendedor')" onblur="buscarCEP('vendedor')"/>
+      </div>
+      <div class="form-group">
+        <label>Número <span class="req">*</span></label>
+        <input id="vendedor_numero" placeholder="Nº"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Rua <span class="req">*</span></label>
+      <input id="vendedor_rua" class="upper" placeholder="RUA / AVENIDA"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bairro <span class="req">*</span></label>
+        <input id="vendedor_bairro" class="upper" placeholder="BAIRRO"/>
+      </div>
+      <div class="form-group">
+        <label>Cidade <span class="req">*</span></label>
+        <input id="vendedor_cidade" class="upper" placeholder="CIDADE"/>
+      </div>
+      <div class="form-group">
+        <label>UF <span class="req">*</span></label>
+        <input id="vendedor_uf" class="upper" maxlength="2" placeholder="UF"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPRADOR -->
+  <div class="card">
+    <h2>Comprador(a)</h2>
+    <div class="form-group">
+      <label>Nome completo <span class="req">*</span></label>
+      <input id="comprador_nome" class="upper" placeholder="NOME COMPLETO DO COMPRADOR"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Estado civil <span class="req">*</span></label>
+        <input id="comprador_estado_civil" class="upper" placeholder="EX: SOLTEIRO(A)"/>
+      </div>
+      <div class="form-group">
+        <label>Profissão <span class="req">*</span></label>
+        <input id="comprador_profissao" class="upper" placeholder="EX: COMERCIANTE"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>CPF / CNPJ <span class="req">*</span></label>
+      <div class="doc-row">
+        <div class="doc-tipo"><select id="comprador_doc_tipo"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option></select></div>
+        <div class="doc-input" style="flex:1"><input id="comprador_cpf" placeholder="000.000.000-00" oninput="mascaraDoc('comprador_cpf','comprador_doc_tipo')"/></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>RG <span class="req">*</span></label>
+        <input id="comprador_rg" class="upper" placeholder="Nº DO RG"/>
+      </div>
+      <div class="form-group">
+        <label>Órgão Expedidor <span class="req">*</span></label>
+        <input id="comprador_orgao" class="upper" placeholder="EX: SSP/BA"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>CEP <span class="req">*</span></label>
+        <input id="comprador_cep" placeholder="00000-000" maxlength="9" oninput="buscarCEP('comprador')" onblur="buscarCEP('comprador')"/>
+      </div>
+      <div class="form-group">
+        <label>Número <span class="req">*</span></label>
+        <input id="comprador_numero" placeholder="Nº"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Rua <span class="req">*</span></label>
+      <input id="comprador_rua" class="upper" placeholder="RUA / AVENIDA"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bairro <span class="req">*</span></label>
+        <input id="comprador_bairro" class="upper" placeholder="BAIRRO"/>
+      </div>
+      <div class="form-group">
+        <label>Cidade <span class="req">*</span></label>
+        <input id="comprador_cidade" class="upper" placeholder="CIDADE"/>
+      </div>
+      <div class="form-group">
+        <label>UF <span class="req">*</span></label>
+        <input id="comprador_uf" class="upper" maxlength="2" placeholder="UF"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMÓVEL -->
+  <div class="card">
+    <h2>Imóvel</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Situação <span class="req">*</span></label>
+        <select id="situacao_imovel">
+          <option value="">— SELECIONE —</option>
+          <option value="URBANO">URBANO</option>
+          <option value="RURAL">RURAL</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de imóvel <span class="req">*</span></label>
+        <select id="tipo_imovel" onchange="toggleOutros()">
+          <option value="">— SELECIONE —</option>
+          <option value="CASA">CASA</option>
+          <option value="APARTAMENTO">APARTAMENTO</option>
+          <option value="TERRENO">TERRENO</option>
+          <option value="SALA COMERCIAL">SALA COMERCIAL</option>
+          <option value="GALPÃO">GALPÃO</option>
+          <option value="OUTROS">OUTROS</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" id="outros-div" style="display:none">
+      <label>Descrição do imóvel <span class="req">*</span></label>
+      <input id="imovel_outros" class="upper" placeholder="DESCREVA O IMÓVEL"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>CEP do imóvel <span class="req">*</span></label>
+        <input id="imovel_cep" placeholder="00000-000" maxlength="9" oninput="buscarCEP('imovel')" onblur="buscarCEP('imovel')"/>
+      </div>
+      <div class="form-group">
+        <label>Número <span class="req">*</span></label>
+        <input id="imovel_numero" placeholder="Nº"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Rua <span class="req">*</span></label>
+      <input id="imovel_rua" class="upper" placeholder="RUA / AVENIDA"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bairro <span class="req">*</span></label>
+        <input id="imovel_bairro" class="upper" placeholder="BAIRRO"/>
+      </div>
+      <div class="form-group">
+        <label>Cidade <span class="req">*</span></label>
+        <input id="imovel_cidade" class="upper" placeholder="CIDADE"/>
+      </div>
+      <div class="form-group">
+        <label>UF <span class="req">*</span></label>
+        <input id="imovel_uf" class="upper" maxlength="2" placeholder="UF"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Matrícula nº</label>
+        <input id="matricula" placeholder="Opcional"/>
+      </div>
+      <div class="form-group">
+        <label>Inscrição municipal</label>
+        <input id="inscricao" placeholder="Opcional"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tipo de medida</label>
+        <select id="tipo_medida" onchange="toggleMedidas()">
+          <option value="">— Sem medidas —</option>
+          <option value="frente_fundo">Frente e Fundo (m)</option>
+          <option value="m2">Metros quadrados (m²)</option>
+          <option value="ha">Hectares (ha)</option>
+          <option value="tarefas">Tarefas</option>
+        </select>
+      </div>
+    </div>
+    <div id="medidas-div" style="display:none">
+      <div class="form-row" id="frente-fundo-div">
+        <div class="form-group">
+          <label>Frente (m)</label>
+          <input id="medida_frente" placeholder="0" oninput="calcM2()"/>
+        </div>
+        <div class="form-group">
+          <label>Fundo (m)</label>
+          <input id="medida_fundo" placeholder="0" oninput="calcM2()"/>
+        </div>
+        <div class="form-group">
+          <label>Área (m²) — automático</label>
+          <input id="medida_m2" placeholder="0" readonly style="background:#f8fafc"/>
+        </div>
+      </div>
+      <div class="form-group" id="m2-div" style="display:none">
+        <label>Área (m²)</label>
+        <input id="medida_m2_direto" placeholder="0"/>
+      </div>
+      <div class="form-group" id="ha-div" style="display:none">
+        <label>Área (ha)</label>
+        <input id="medida_ha" placeholder="0"/>
+      </div>
+      <div class="form-group" id="tarefas-div" style="display:none">
+        <label>Tarefas</label>
+        <input id="medida_tarefas" placeholder="0"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Confrontante — Frente</label>
+        <input id="conf_frente" class="upper" placeholder="EX: RUA PRINCIPAL"/>
+      </div>
+      <div class="form-group">
+        <label>Confrontante — Fundos</label>
+        <input id="conf_fundos" class="upper" placeholder="EX: IMÓVEL DE FULANO"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Confrontante — Lado Direito</label>
+        <input id="conf_direito" class="upper" placeholder="EX: IMÓVEL DE CICLANO"/>
+      </div>
+      <div class="form-group">
+        <label>Confrontante — Lado Esquerdo</label>
+        <input id="conf_esquerdo" class="upper" placeholder="EX: ÁREA PÚBLICA"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- VALOR E PAGAMENTO -->
+  <div class="card">
+    <h2>Valor e Pagamento</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Valor do imóvel (R$) <span class="req">*</span></label>
+        <div class="prefix-input">
+          <span>R$</span>
+          <input id="valor" placeholder="0,00" oninput="atualizarExtenso()"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Valor por extenso (automático) <span class="req">*</span></label>
+        <input id="valor_extenso" class="upper" placeholder="PREENCHIDO AUTOMATICAMENTE"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Forma de pagamento <span class="req">*</span></label>
+      <input id="forma_pagamento" class="upper" placeholder="EX: À VISTA EM ESPÉCIE / PIX / FINANCIAMENTO"/>
+    </div>
+  </div>
+
+  <!-- TESTEMUNHAS -->
+  <div class="card">
+    <h2>Testemunhas</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Testemunha 1 — Nome <span class="req">*</span></label>
+        <input id="testemunha1" class="upper" placeholder="NOME DA TESTEMUNHA"/>
+      </div>
+      <div class="form-group">
+        <label>Testemunha 1 — CPF <span class="req">*</span></label>
+        <input id="testemunha1_cpf" placeholder="000.000.000-00" oninput="mascaraCPF('testemunha1_cpf')"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Testemunha 2 — Nome <span class="req">*</span></label>
+        <input id="testemunha2" class="upper" placeholder="NOME DA TESTEMUNHA"/>
+      </div>
+      <div class="form-group">
+        <label>Testemunha 2 — CPF <span class="req">*</span></label>
+        <input id="testemunha2_cpf" placeholder="000.000.000-00" oninput="mascaraCPF('testemunha2_cpf')"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- CIDADE E DATA -->
+  <div class="card">
+    <h2>Local e Data</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Cidade de assinatura <span class="req">*</span></label>
+        <input id="cidade" class="upper" placeholder="CIDADE"/>
+      </div>
+      <div class="form-group">
+        <label>UF <span class="req">*</span></label>
+        <select id="uf_contrato">
+          <option value="">— UF —</option>
+          <option>AC</option><option>AL</option><option>AP</option><option>AM</option>
+          <option>BA</option><option>CE</option><option>DF</option><option>ES</option>
+          <option>GO</option><option>MA</option><option>MT</option><option>MS</option>
+          <option>MG</option><option>PA</option><option>PB</option><option>PR</option>
+          <option>PE</option><option>PI</option><option>RJ</option><option>RN</option>
+          <option>RS</option><option>RO</option><option>RR</option><option>SC</option>
+          <option>SP</option><option>SE</option><option>TO</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-gerar" onclick="gerarContrato()">📄 Gerar Contrato de Compra e Venda</button>
+  <div style="height:32px"></div>
+</div>
+
+<!-- OVERLAY DO CONTRATO -->
+<div id="print-overlay">
+  <div class="print-bar">
+    <span>📄 Contrato de Compra e Venda de Imóvel</span>
+    <div class="btns">
+      <button class="btn-imprimir" onclick="document.getElementById('contrato-iframe').contentWindow.print()">🖨 Imprimir / Salvar PDF</button>
+      <button class="btn-fechar" onclick="fecharContrato()">✕ Fechar</button>
+    </div>
+  </div>
+  <iframe id="contrato-iframe"></iframe>
+</div>
+
+<script>
+// ── Utilitários ───────────────────────────────────────────────────────────────
+function v(id){ return (document.getElementById(id)||{}).value || ""; }
+function maiusculo(s){ return s.toUpperCase(); }
+
+function mascaraCPF(id){
+  let v = document.getElementById(id).value.replace(/\D/g,"");
+  v = v.slice(0,11).replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+  document.getElementById(id).value = v;
+}
+
+function mascaraCNPJ(id){
+  let v = document.getElementById(id).value.replace(/\D/g,"");
+  v = v.slice(0,14).replace(/(\d{2})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1/$2").replace(/(\d{4})(\d{1,2})$/,"$1-$2");
+  document.getElementById(id).value = v;
+}
+
+function mascaraDoc(inputId, tipoId){
+  const tipo = document.getElementById(tipoId).value;
+  if(tipo === "cnpj") mascaraCNPJ(inputId);
+  else mascaraCPF(inputId);
+}
+
+function mascaraCEP(val){
+  return val.replace(/\D/g,"").slice(0,8).replace(/(\d{5})(\d)/,"$1-$2");
+}
+
+async function buscarCEP(prefixo){
+  const cepInput = document.getElementById(prefixo+"_cep");
+  if(!cepInput) return;
+  const cep = cepInput.value.replace(/\D/g,"");
+  cepInput.value = mascaraCEP(cepInput.value);
+  if(cep.length !== 8) return;
+  try{
+    const r = await fetch("https://viacep.com.br/ws/"+cep+"/json/");
+    const d = await r.json();
+    if(d.erro) return;
+    if(document.getElementById(prefixo+"_rua")) document.getElementById(prefixo+"_rua").value = (d.logradouro||"").toUpperCase();
+    if(document.getElementById(prefixo+"_bairro")) document.getElementById(prefixo+"_bairro").value = (d.bairro||"").toUpperCase();
+    if(document.getElementById(prefixo+"_cidade")) document.getElementById(prefixo+"_cidade").value = (d.localidade||"").toUpperCase();
+    if(document.getElementById(prefixo+"_uf")) document.getElementById(prefixo+"_uf").value = (d.uf||"").toUpperCase();
+  }catch(e){}
+}
+
+function toggleOutros(){
+  document.getElementById("outros-div").style.display = v("tipo_imovel")==="OUTROS"?"block":"none";
+}
+
+function toggleMedidas(){
+  const tipo = v("tipo_medida");
+  document.getElementById("medidas-div").style.display = tipo ? "block" : "none";
+  document.getElementById("frente-fundo-div").style.display = tipo==="frente_fundo"?"grid":"none";
+  document.getElementById("m2-div").style.display = tipo==="m2"?"block":"none";
+  document.getElementById("ha-div").style.display = tipo==="ha"?"block":"none";
+  document.getElementById("tarefas-div").style.display = tipo==="tarefas"?"block":"none";
+}
+
+function calcM2(){
+  const f = parseFloat(document.getElementById("medida_frente").value)||0;
+  const fu = parseFloat(document.getElementById("medida_fundo").value)||0;
+  if(f && fu) document.getElementById("medida_m2").value = (f*fu).toFixed(2);
+}
+
+// ── Valor por extenso ─────────────────────────────────────────────────────────
+function formatarMoeda(val){
+  val = val.replace(/\D/g,"");
+  if(!val) return "";
+  val = (parseInt(val)/100).toFixed(2);
+  return val.replace(".",",").replace(/\B(?=(\d{3})+(?!\d))/g,".");
+}
+
+const unidades = ["","UM","DOIS","TRÊS","QUATRO","CINCO","SEIS","SETE","OITO","NOVE","DEZ","ONZE","DOZE","TREZE","QUATORZE","QUINZE","DEZESSEIS","DEZESSETE","DEZOITO","DEZENOVE"];
+const dezenas = ["","","VINTE","TRINTA","QUARENTA","CINQUENTA","SESSENTA","SETENTA","OITENTA","NOVENTA"];
+const centenas = ["","CENTO","DUZENTOS","TREZENTOS","QUATROCENTOS","QUINHENTOS","SEISCENTOS","SETECENTOS","OITOCENTOS","NOVECENTOS"];
+
+function numExtenso(n){
+  if(n===0) return "ZERO";
+  if(n===100) return "CEM";
+  if(n<20) return unidades[n];
+  if(n<100) return dezenas[Math.floor(n/10)]+(n%10?" E "+unidades[n%10]:"");
+  return centenas[Math.floor(n/100)]+(n%100?" E "+numExtenso(n%100):"");
+}
+
+function valorParaExtenso(val){
+  if(!val) return "";
+  const limpo = val.replace(/\./g,"").replace(",",".");
+  const num = parseFloat(limpo);
+  if(isNaN(num)) return "";
+  const reais = Math.floor(num);
+  const centavos = Math.round((num-reais)*100);
+  let result = "";
+  if(reais > 0){
+    if(reais < 1000) result = numExtenso(reais)+" REAL"+(reais>1?"S":"");
+    else if(reais < 1000000){
+      const mil = Math.floor(reais/1000);
+      const resto = reais%1000;
+      result = (mil===1?"MIL":numExtenso(mil)+" MIL")+(resto>0?" E "+numExtenso(resto):"")+" REAL"+(reais>1?"S":"");
+    }
+  }
+  if(centavos>0){
+    const cStr = numExtenso(centavos)+" CENTAVO"+(centavos>1?"S":"");
+    result = result ? result+" E "+cStr : cStr;
+  }
+  return result;
+}
+
+function atualizarExtenso(){
+  const el = document.getElementById("valor");
+  el.value = formatarMoeda(el.value);
+  document.getElementById("valor_extenso").value = valorParaExtenso(el.value);
+}
+
+// ── Data formatada ────────────────────────────────────────────────────────────
+function hoje(){
+  const d = new Date();
+  const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  return d.getDate()+" de "+meses[d.getMonth()]+" de "+d.getFullYear();
+}
+
+// ── Endereço formatado ────────────────────────────────────────────────────────
+function endereco(prefixo){
+  const rua = v(prefixo+"_rua");
+  const num = v(prefixo+"_numero");
+  const bairro = v(prefixo+"_bairro");
+  const cidade = v(prefixo+"_cidade");
+  const uf = v(prefixo+"_uf");
+  const cep = v(prefixo+"_cep");
+  return [rua, num?("nº "+num):"", bairro, cidade, uf, cep].filter(Boolean).join(", ");
+}
+
+// ── Medidas ───────────────────────────────────────────────────────────────────
+function medidas(){
+  const tipo = v("tipo_medida");
+  if(!tipo) return "";
+  if(tipo==="frente_fundo"){
+    const f=v("medida_frente"), fu=v("medida_fundo"), m2=v("medida_m2");
+    return "FRENTE: "+f+"m, FUNDO: "+fu+"m"+(m2?", ÁREA: "+m2+"m²":"");
+  }
+  if(tipo==="m2") return "ÁREA: "+v("medida_m2_direto")+"m²";
+  if(tipo==="ha") return "ÁREA: "+v("medida_ha")+"ha";
+  if(tipo==="tarefas") return "ÁREA: "+v("medida_tarefas")+" tarefas";
+  return "";
+}
+
+function confrontacoes(){
+  const f=v("conf_frente"), fu=v("conf_fundos"), d=v("conf_direito"), e=v("conf_esquerdo");
+  if(!f&&!fu&&!d&&!e) return "";
+  return "CONFRONTAÇÕES: FRENTE: "+f+", FUNDOS: "+fu+", LADO DIREITO: "+d+", LADO ESQUERDO: "+e+".";
+}
+
+// ── Validação ─────────────────────────────────────────────────────────────────
+function validar(){
+  const campos = [
+    ["vendedor_nome","Nome do vendedor"],
+    ["vendedor_estado_civil","Estado civil do vendedor"],
+    ["vendedor_profissao","Profissão do vendedor"],
+    ["vendedor_cpf","CPF/CNPJ do vendedor"],
+    ["vendedor_rg","RG do vendedor"],
+    ["vendedor_orgao","Órgão expedidor do vendedor"],
+    ["vendedor_cep","CEP do vendedor"],
+    ["vendedor_numero","Número do endereço do vendedor"],
+    ["vendedor_rua","Rua do vendedor"],
+    ["vendedor_bairro","Bairro do vendedor"],
+    ["vendedor_cidade","Cidade do vendedor"],
+    ["vendedor_uf","UF do vendedor"],
+    ["comprador_nome","Nome do comprador"],
+    ["comprador_estado_civil","Estado civil do comprador"],
+    ["comprador_profissao","Profissão do comprador"],
+    ["comprador_cpf","CPF/CNPJ do comprador"],
+    ["comprador_rg","RG do comprador"],
+    ["comprador_orgao","Órgão expedidor do comprador"],
+    ["comprador_cep","CEP do comprador"],
+    ["comprador_numero","Número do endereço do comprador"],
+    ["comprador_rua","Rua do comprador"],
+    ["comprador_bairro","Bairro do comprador"],
+    ["comprador_cidade","Cidade do comprador"],
+    ["comprador_uf","UF do comprador"],
+    ["situacao_imovel","Situação do imóvel"],
+    ["tipo_imovel","Tipo do imóvel"],
+    ["imovel_cep","CEP do imóvel"],
+    ["imovel_numero","Número do imóvel"],
+    ["imovel_rua","Rua do imóvel"],
+    ["imovel_bairro","Bairro do imóvel"],
+    ["imovel_cidade","Cidade do imóvel"],
+    ["imovel_uf","UF do imóvel"],
+    ["valor","Valor do imóvel"],
+    ["valor_extenso","Valor por extenso"],
+    ["forma_pagamento","Forma de pagamento"],
+    ["testemunha1","Testemunha 1"],
+    ["testemunha1_cpf","CPF da Testemunha 1"],
+    ["testemunha2","Testemunha 2"],
+    ["testemunha2_cpf","CPF da Testemunha 2"],
+    ["cidade","Cidade de assinatura"],
+    ["uf_contrato","UF de assinatura"],
+  ];
+  const erros = campos.filter(([id])=>!v(id).trim()).map(([,label])=>label);
+  if(v("tipo_imovel")==="OUTROS" && !v("imovel_outros").trim()) erros.push("Descrição do imóvel");
+  return erros;
+}
+
+// ── Geração do contrato ────────────────────────────────────────────────────────
+function gerarContrato(){
+  const erros = validar();
+  const erroDiv = document.getElementById("erro-div");
+  if(erros.length>0){
+    erroDiv.style.display = "block";
+    erroDiv.textContent = "⚠ Preencha os campos obrigatórios:\n\n• "+erros.join("\n• ");
+    erroDiv.scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  erroDiv.style.display = "none";
+
+  const tipoImovel = v("tipo_imovel")==="OUTROS" ? v("imovel_outros") : v("tipo_imovel");
+  const endVendedor = endereco("vendedor");
+  const endComprador = endereco("comprador");
+  const endImovel = endereco("imovel");
+  const mat = v("matricula") ? ", inscrito na matrícula nº "+v("matricula")+" do Cartório de Registro de Imóveis" : "";
+  const insc = v("inscricao") ? ", inscrição nº "+v("inscricao") : "";
+  const med = medidas() ? " MEDIDAS: "+medidas() : "";
+  const conf = confrontacoes() ? " "+confrontacoes() : "";
+  const docTipoV = document.getElementById("vendedor_doc_tipo").value.toUpperCase();
+  const docTipoC = document.getElementById("comprador_doc_tipo").value.toUpperCase();
+
+  const texto = `CONTRATO PARTICULAR DE COMPRA E VENDA DE IMÓVEL
+
+Pelo presente instrumento particular, as partes abaixo qualificadas celebram o presente Contrato de Compra e Venda de Imóvel, que se regerá pelas cláusulas e condições seguintes:
+
+VENDEDOR(A): ${v("vendedor_nome")}, ${v("vendedor_profissao")}, ${v("vendedor_estado_civil")}, portador(a) do ${docTipoV} nº ${v("vendedor_cpf")}, RG nº ${v("vendedor_rg")} — ${v("vendedor_orgao")}, residente e domiciliado(a) em ${endVendedor}.
+
+COMPRADOR(A): ${v("comprador_nome")}, ${v("comprador_profissao")}, ${v("comprador_estado_civil")}, portador(a) do ${docTipoC} nº ${v("comprador_cpf")}, RG nº ${v("comprador_rg")} — ${v("comprador_orgao")}, residente e domiciliado(a) em ${endComprador}.
+
+CLÁUSULA 1ª – DO OBJETO
+O(A) VENDEDOR(A) é legítimo(a) proprietário(a) do seguinte imóvel: ${tipoImovel} (IMÓVEL ${v("situacao_imovel")}), com as seguintes características:
+LOCALIZAÇÃO: ${endImovel}${mat}${insc}.${med}${conf}
+
+CLÁUSULA 2ª – DO PREÇO
+O preço da presente compra e venda é de R$ ${v("valor")} (${v("valor_extenso")}), que será pago da seguinte forma: ${v("forma_pagamento")}.
+
+CLÁUSULA 3ª – DA RESPONSABILIDADE
+Todas as despesas decorrentes da lavratura da escritura pública, registro e demais emolumentos serão de responsabilidade do(a) COMPRADOR(A).
+
+CLÁUSULA 4ª – DA GARANTIA
+O(A) VENDEDOR(A) declara que o imóvel está livre e desembaraçado de quaisquer ônus, dívidas, hipotecas, penhoras ou litígios.
+
+CLÁUSULA 5ª – DA IRREVOGABILIDADE E IRRETRATABILIDADE
+O presente contrato é celebrado em caráter irrevogável e irretratável, obrigando as partes contratantes, seus herdeiros e sucessores a qualquer título, não podendo ser alterado ou rescindido unilateralmente, salvo por mútuo acordo entre as partes, expresso em instrumento escrito.
+
+CLÁUSULA 6ª – DO FORO
+As partes elegem o foro da Comarca de ${v("cidade")} — ${v("uf_contrato")} para dirimir quaisquer dúvidas oriundas do presente instrumento, renunciando a qualquer outro, por mais privilegiado que seja.
+
+${v("cidade")}, ${hoje()}.
+
+
+_____________________________________________
+${v("vendedor_nome")}
+VENDEDOR(A) — ${docTipoV}: ${v("vendedor_cpf")}
+
+
+_____________________________________________
+${v("comprador_nome")}
+COMPRADOR(A) — ${docTipoC}: ${v("comprador_cpf")}
+
+
+_____________________________________________
+Testemunha 1: ${v("testemunha1")}
+CPF: ${v("testemunha1_cpf")}
+
+
+_____________________________________________
+Testemunha 2: ${v("testemunha2")}
+CPF: ${v("testemunha2_cpf")}`;
+
+  const html = gerarHTML(texto);
+  const iframe = document.getElementById("contrato-iframe");
+  iframe.srcdoc = html;
+  document.getElementById("print-overlay").classList.add("ativo");
+}
+
+function gerarHTML(texto){
+  const linhas = texto.split("\n").map(l=>{
+    if(!l.trim()) return "<p style='margin:0;height:8pt'></p>";
+    if(l.startsWith("CONTRATO")) return `<p style="text-align:center;font-weight:bold;font-size:13pt;margin-bottom:16pt">${l}</p>`;
+    if(l.match(/^CLÁUSULA/)) return `<p style="font-weight:bold;margin-top:10pt;margin-bottom:4pt">${l}</p>`;
+    if(l.match(/^(VENDEDOR|COMPRADOR)\(/)) return `<p style="text-indent:0;margin-bottom:6pt"><strong>${l.split(":")[0]}:</strong>${l.substring(l.indexOf(":")+1)}</p>`;
+    if(l.match(/^_+$/)) return `<p style="margin-top:24pt;margin-bottom:0">${l}</p>`;
+    return `<p style="text-indent:1.5cm;text-align:justify;margin-bottom:4pt">${l}</p>`;
+  }).join("");
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<style>
+  @page{size:A4;margin:14mm}
+  body{font-family:"Times New Roman",Times,serif;font-size:11pt;line-height:1.5;color:#000}
+  p{margin:0;padding:0}
+  @media print{body{-webkit-print-color-adjust:exact}}
+</style></head><body>${linhas}</body></html>`;
+}
+
+function fecharContrato(){
+  document.getElementById("print-overlay").classList.remove("ativo");
+}
+</script>
+</body>
+</html>
